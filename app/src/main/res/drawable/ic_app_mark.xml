@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- App mark: deep-purple rounded square with a white photo/gallery glyph. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="40dp" android:height="40dp"
+    android:viewportWidth="40" android:viewportHeight="40">
+    <path android:fillColor="@color/purple"
+        android:pathData="M11,0h18a11,11 0,0 1,11 11v18a11,11 0,0 1,-11 11h-18a11,11 0,0 1,-11 -11v-18a11,11 0,0 1,11 -11z"/>
+    <group android:translateX="8.5" android:translateY="8.5" android:scaleX="0.43" android:scaleY="0.43">
+        <path android:fillColor="#73FFFFFF"
+            android:pathData="M12,6h30a6,6 0,0 1,6 6v2H6v-2a6,6 0,0 1,6 -6z"/>
+        <path android:fillColor="#FFFFFF" android:fillType="evenOdd"
+            android:pathData="M8,16h38a6,6 0,0 1,6 6v22a6,6 0,0 1,-6 6H8a6,6 0,0 1,-6 -6V22a6,6 0,0 1,6 -6z M9,44l12,-13 8,9 6,-6 10,10z M40,23a4,4 0,1 0,0.01 0z"/>
+    </group>
+</vector>
