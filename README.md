@@ -28,6 +28,41 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 Or open the project in Android Studio and run the `app` configuration.
 
+## Signed release build
+
+Release builds are **never** signed with the debug key. Signing comes from a local,
+git-ignored `keystore.properties`; without it `assembleRelease` produces an
+**unsigned** APK (`app-release-unsigned.apk`). Debug builds are unaffected.
+Release builds are minified and resource-shrunk with R8 (`app/proguard-rules.pro`).
+
+1. Create an upload/release keystore (once; keep it and its passwords safe and out of git):
+
+   ```bash
+   keytool -genkey -v -keystore release.jks -keyalg RSA -keysize 4096 \
+     -validity 10000 -alias gallery
+   ```
+
+2. Copy the template and fill in your values:
+
+   ```bash
+   cp keystore.properties.example keystore.properties
+   # storeFile=release.jks, storePassword=..., keyAlias=gallery, keyPassword=...
+   ```
+
+3. Build and install the signed release:
+
+   ```bash
+   ./gradlew assembleRelease
+   apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk
+   adb install -r app/build/outputs/apk/release/app-release.apk
+   ```
+
+`keystore.properties`, `*.jks` and `*.keystore` are listed in `.gitignore`.
+Keep `app/build/outputs/mapping/release/mapping.txt` from each release to
+deobfuscate crash stack traces.
+
+## Tests
+
 Instrumented zoom stress test (needs a connected device):
 
 ```bash
@@ -38,6 +73,9 @@ Instrumented zoom stress test (needs a connected device):
 
 Kotlin · Jetpack Compose (Material 3) · Hilt · Room · DataStore · Coil · Media3 ExoPlayer · ML Kit Text Recognition · AndroidX Biometric · WorkManager
 
-## License
+## Licenses
 
-MIT — see [LICENSE](LICENSE).
+- App source code: MIT — see [LICENSE](LICENSE).
+- Poppins font (`app/src/main/res/font/poppins_*.ttf`): Copyright 2020 The Poppins
+  Project Authors (https://github.com/itfoundry/Poppins), licensed under the
+  SIL Open Font License 1.1 — see [licenses/Poppins-OFL.txt](licenses/Poppins-OFL.txt).
