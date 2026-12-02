@@ -17,7 +17,8 @@
 **[Gallery-v1.0.0.apk](https://github.com/ong-ki/Gallery/releases/download/v1.0.0/Gallery-v1.0.0.apk)** — signed release for Android 8.0+ ([release notes](https://github.com/ong-ki/Gallery/releases/tag/v1.0.0)).
 Open the APK on your phone and allow installing from that source when Android asks.
 
-### Verify signature
+<details>
+<summary><b>Verify signature</b></summary>
 
 The APK is signed with this certificate (SHA-256):
 
@@ -29,6 +30,8 @@ The APK is signed with this certificate (SHA-256):
 apksigner verify --print-certs Gallery-v1.0.0.apk | grep "SHA-256"
 # Signer #1 certificate SHA-256 digest: 388f87a6fd0680063ab82c591cfb940cbb8d915a454e8067babac8fdf66c060a
 ```
+
+</details>
 
 ## Screenshots
 
