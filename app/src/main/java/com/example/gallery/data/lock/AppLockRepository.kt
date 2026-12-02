@@ -34,10 +34,10 @@ enum class SecretKind { PIN, PASSWORD }
 
 /** Auto-lock delay after the app goes to the background. */
 enum class LockTimeout(val millis: Long, val label: String) {
-    IMMEDIATELY(0, "Immediately"),
-    SEC_30(30_000, "30 sec"),
-    MIN_1(60_000, "1 min"),
-    MIN_5(300_000, "5 min"),
+    IMMEDIATELY(0, "Now"),
+    SEC_30(30_000, "30s"),
+    MIN_1(60_000, "1m"),
+    MIN_5(300_000, "5m"),
 }
 
 data class LockConfig(

@@ -1,57 +1,79 @@
 package com.example.gallery.ui.settings
 
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.viewModelScope
-import com.example.gallery.data.lock.AppLockRepository
-import com.example.gallery.data.lock.LockTimeout
-import com.example.gallery.data.lock.SecretKind
-import com.example.gallery.ui.lock.LockSetupDialog
-import com.example.gallery.ui.lock.VerifyCurrentDialog
-import com.example.gallery.ui.lock.biometricAvailable
-import kotlinx.coroutines.launch
-import androidx.compose.foundation.background
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.Fingerprint
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.LightMode
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.PhoneAndroid
+import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import com.example.gallery.data.lock.AppLockRepository
+import com.example.gallery.data.lock.LockTimeout
+import com.example.gallery.data.lock.SecretKind
 import com.example.gallery.data.settings.SettingsRepository
 import com.example.gallery.data.settings.ThemeMode
-import com.example.gallery.ui.theme.LocalAppColors
+import com.example.gallery.ui.components.RowDivider
+import com.example.gallery.ui.components.SectionLabel
+import com.example.gallery.ui.components.Segment
+import com.example.gallery.ui.components.SegmentedControl
+import com.example.gallery.ui.components.SettingsCard
+import com.example.gallery.ui.components.SettingsRow
+import com.example.gallery.ui.components.SwitchSettingsRow
+import com.example.gallery.ui.lock.LockSetupDialog
+import com.example.gallery.ui.lock.VerifyCurrentDialog
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.launch
+
+private const val REPO_URL = "https://github.com/ong-ki/Gallery"
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
@@ -70,56 +92,129 @@ class SettingsViewModel @Inject constructor(
 
 private enum class LockDialog { SETUP, VERIFY_DISABLE, VERIFY_CHANGE }
 
-/** Settings sheet (opened from Home): theme System / Light / Dark, applied instantly. */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+/** Settings sheet (opened from Home): Appearance, Privacy & Security, About. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsSheet(viewModel: SettingsViewModel, onDismiss: () -> Unit) {
     val mode by viewModel.themeMode.collectAsStateWithLifecycle()
     val lock by viewModel.lockConfig.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val bioAvailable = remember { biometricAvailable(context) }
+    val uri = LocalUriHandler.current
+    val bioStatus = remember(lock.enabled) { BiometricManager.from(context).canAuthenticate(BIOMETRIC_STRONG) }
+    val bioOk = bioStatus == BiometricManager.BIOMETRIC_SUCCESS
+    val version = remember {
+        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "—"
+    }
+    val maxH = (LocalConfiguration.current.screenHeightDp * 0.9f).dp
+    val noun = if (lock.kind == SecretKind.PIN) "PIN" else "password"
     var dialog by remember { mutableStateOf<LockDialog?>(null) }
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surface,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = MaterialTheme.colorScheme.background,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
     ) {
-        Column(Modifier.navigationBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 24.dp)) {
-            Text("Settings", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
-            Spacer(Modifier.height(18.dp))
-            Text("Theme", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                ThemeOption(Icons.Outlined.PhoneAndroid, "System", mode == ThemeMode.SYSTEM, Modifier.weight(1f)) { viewModel.setThemeMode(ThemeMode.SYSTEM) }
-                ThemeOption(Icons.Outlined.LightMode, "Light", mode == ThemeMode.LIGHT, Modifier.weight(1f)) { viewModel.setThemeMode(ThemeMode.LIGHT) }
-                ThemeOption(Icons.Outlined.DarkMode, "Dark", mode == ThemeMode.DARK, Modifier.weight(1f)) { viewModel.setThemeMode(ThemeMode.DARK) }
+        Column(Modifier.heightIn(max = maxH).navigationBarsPadding()) {
+            Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Settings", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.weight(1f))
+                IconButton(onClick = onDismiss) { Icon(Icons.Outlined.Close, "Close", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
-            Spacer(Modifier.height(24.dp))
-            Text("Privacy", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(6.dp))
-            SwitchRow(
-                "App lock",
-                if (lock.enabled) "On · ${if (lock.kind == SecretKind.PIN) "PIN" else "Password"}" else "Require a PIN or password to open Gallery",
-                lock.enabled,
-            ) { dialog = if (lock.enabled) LockDialog.VERIFY_DISABLE else LockDialog.SETUP }
-            if (lock.enabled) {
-                if (bioAvailable) {
-                    SwitchRow("Use fingerprint", "Unlock with your fingerprint", lock.biometric) { viewModel.setBiometric(!lock.biometric) }
+            Column(
+                Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(top = 8.dp, bottom = 24.dp),
+            ) {
+                // ---- Appearance
+                SectionLabel("Appearance")
+                SettingsCard {
+                    SettingsRow(
+                        icon = Icons.Outlined.Palette,
+                        title = "Theme",
+                        subtitle = "Applied instantly",
+                        below = {
+                            val modes = listOf(ThemeMode.SYSTEM, ThemeMode.LIGHT, ThemeMode.DARK)
+                            SegmentedControl(
+                                listOf(
+                                    Segment("System", Icons.Outlined.PhoneAndroid),
+                                    Segment("Light", Icons.Outlined.LightMode),
+                                    Segment("Dark", Icons.Outlined.DarkMode),
+                                ),
+                                selected = modes.indexOf(mode).coerceAtLeast(0),
+                            ) { viewModel.setThemeMode(modes[it]) }
+                        },
+                    )
                 }
-                Text("Lock after leaving the app", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(top = 10.dp, bottom = 8.dp))
-                // Wraps instead of truncating with large font sizes.
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    LockTimeout.entries.forEach { t ->
-                        ChoiceChip(t.label, lock.timeout == t, Modifier) { viewModel.setTimeout(t) }
+
+                // ---- Privacy & Security
+                Spacer(Modifier.height(12.dp))
+                SectionLabel("Privacy & Security", Modifier.padding(top = 8.dp))
+                SettingsCard {
+                    SwitchSettingsRow(
+                        Icons.Outlined.Lock,
+                        "App lock",
+                        if (lock.enabled) "On · $noun" else "Require a PIN or password",
+                        lock.enabled,
+                    ) { dialog = if (lock.enabled) LockDialog.VERIFY_DISABLE else LockDialog.SETUP }
+                    AnimatedVisibility(
+                        visible = lock.enabled,
+                        enter = expandVertically() + fadeIn(),
+                        exit = shrinkVertically() + fadeOut(),
+                    ) {
+                        Column {
+                            RowDivider()
+                            SwitchSettingsRow(
+                                Icons.Outlined.Fingerprint,
+                                "Use fingerprint",
+                                when (bioStatus) {
+                                    BiometricManager.BIOMETRIC_SUCCESS -> "Unlock with your fingerprint"
+                                    BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED -> "No fingerprint enrolled. Add one in system Settings"
+                                    else -> "Not available on this device"
+                                },
+                                checked = bioOk && lock.biometric,
+                                enabled = bioOk,
+                            ) { viewModel.setBiometric(it) }
+                            RowDivider()
+                            SettingsRow(
+                                icon = Icons.Outlined.Timer,
+                                title = "Auto-lock",
+                                subtitle = "Lock after leaving the app",
+                                below = {
+                                    val opts = LockTimeout.entries
+                                    SegmentedControl(opts.map { Segment(it.label) }, selected = opts.indexOf(lock.timeout)) { viewModel.setTimeout(opts[it]) }
+                                },
+                            )
+                            RowDivider()
+                            SwitchSettingsRow(
+                                Icons.Outlined.VisibilityOff,
+                                "Hide in recent apps",
+                                "Blank preview in recents and block screenshots",
+                                lock.hideInRecents,
+                            ) { viewModel.setHideInRecents(it) }
+                            RowDivider()
+                            SettingsRow(
+                                icon = Icons.Outlined.Key,
+                                title = "Change $noun",
+                                subtitle = "Verify the current one first",
+                                modifier = Modifier.clickable { dialog = LockDialog.VERIFY_CHANGE },
+                                trailing = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                            )
+                        }
                     }
                 }
-                SwitchRow("Hide in recent apps", "Blank preview in recents and block screenshots", lock.hideInRecents) { viewModel.setHideInRecents(!lock.hideInRecents) }
-                Text(
-                    "Change ${if (lock.kind == SecretKind.PIN) "PIN" else "password"}",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { dialog = LockDialog.VERIFY_CHANGE }.padding(vertical = 14.dp),
-                )
+
+                // ---- About
+                Spacer(Modifier.height(12.dp))
+                SectionLabel("About", Modifier.padding(top = 8.dp))
+                SettingsCard {
+                    SettingsRow(icon = Icons.Outlined.Info, title = "Gallery", subtitle = "Version $version")
+                    RowDivider()
+                    SettingsRow(
+                        icon = Icons.Outlined.Code,
+                        title = "Source code",
+                        subtitle = "github.com/ong-ki/Gallery",
+                        modifier = Modifier.clickable { runCatching { uri.openUri(REPO_URL) } },
+                        trailing = { Icon(Icons.AutoMirrored.Outlined.OpenInNew, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                    )
+                }
             }
         }
     }
@@ -132,63 +227,9 @@ fun SettingsSheet(viewModel: SettingsViewModel, onDismiss: () -> Unit) {
             viewModel.disableLock()
             dialog = null
         }
-        LockDialog.VERIFY_CHANGE -> VerifyCurrentDialog(viewModel.lock, lock, "Change ${if (lock.kind == SecretKind.PIN) "PIN" else "password"}", onDismiss = { dialog = null }) {
+        LockDialog.VERIFY_CHANGE -> VerifyCurrentDialog(viewModel.lock, lock, "Change $noun", onDismiss = { dialog = null }) {
             dialog = LockDialog.SETUP
         }
         null -> Unit
-    }
-}
-
-@Composable
-private fun SwitchRow(title: String, subtitle: String, checked: Boolean, onToggle: () -> Unit) {
-    val c = LocalAppColors.current
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(onClick = onToggle).padding(vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
-            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Switch(
-            checked = checked,
-            onCheckedChange = { onToggle() },
-            colors = SwitchDefaults.colors(checkedTrackColor = c.accent, checkedThumbColor = c.onAccent),
-        )
-    }
-}
-
-@Composable
-private fun ChoiceChip(label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val c = LocalAppColors.current
-    Text(
-        label,
-        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-        style = MaterialTheme.typography.labelMedium,
-        color = if (selected) c.onAccent else MaterialTheme.colorScheme.onSurface,
-        maxLines = 1,
-        modifier = modifier
-            .clip(RoundedCornerShape(50))
-            .background(if (selected) c.accent else MaterialTheme.colorScheme.surfaceVariant)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 9.dp),
-    )
-}
-
-@Composable
-private fun ThemeOption(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val c = LocalAppColors.current
-    val fg = if (selected) c.onAccent else MaterialTheme.colorScheme.onSurface
-    Column(
-        modifier
-            .clip(RoundedCornerShape(20.dp))
-            .background(if (selected) c.accent else MaterialTheme.colorScheme.surfaceVariant)
-            .clickable(onClick = onClick)
-            .padding(vertical = 14.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Icon(icon, null, tint = fg, modifier = Modifier.size(22.dp))
-        Spacer(Modifier.height(6.dp))
-        Text(label, style = MaterialTheme.typography.labelLarge, color = fg)
     }
 }
