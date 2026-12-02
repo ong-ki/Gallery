@@ -2,6 +2,14 @@
 
 Keep memory — an offline Android photo & video gallery built with Jetpack Compose.
 
+**Download:** [v1.0.0 release (signed APK)](https://github.com/ong-ki/Gallery/releases/tag/v1.0.0)
+
+## Screenshots
+
+| Home | Album | Viewer | Settings |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/home.webp" width="200" alt="Home"> | <img src="docs/screenshots/album-detail.webp" width="200" alt="Album detail"> | <img src="docs/screenshots/viewer.webp" width="200" alt="Viewer"> | <img src="docs/screenshots/settings.webp" width="200" alt="Settings"> |
+
 ## Features
 
 - **Home** – stacked collection cards (Like, Favorite, Videos, Camera) with a subtle periodic wave animation
@@ -58,6 +66,7 @@ Release builds are minified and resource-shrunk with R8 (`app/proguard-rules.pro
    ```
 
 `keystore.properties`, `*.jks` and `*.keystore` are listed in `.gitignore`.
+Prebuilt signed APKs are attached to [GitHub Releases](https://github.com/ong-ki/Gallery/releases), never committed to the repo.
 Keep `app/build/outputs/mapping/release/mapping.txt` from each release to
 deobfuscate crash stack traces.
 
