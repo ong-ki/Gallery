@@ -6,9 +6,11 @@ Keep memory — an offline Android photo & video gallery built with Jetpack Comp
 
 ## Screenshots
 
-| Home | Album | Viewer | Settings |
-|:---:|:---:|:---:|:---:|
-| <img src="docs/screenshots/home.webp" width="200" alt="Home"> | <img src="docs/screenshots/album-detail.webp" width="200" alt="Album detail"> | <img src="docs/screenshots/viewer.webp" width="200" alt="Viewer"> | <img src="docs/screenshots/settings.webp" width="200" alt="Settings"> |
+| Home | Gallery | Albums |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/home.webp" width="240" alt="Home"> | <img src="docs/screenshots/gallery.webp" width="240" alt="Gallery photos grid"> | <img src="docs/screenshots/albums.webp" width="240" alt="Albums"> |
+| **Album detail** | **Viewer** | **Settings** |
+| <img src="docs/screenshots/album-detail.webp" width="240" alt="Album detail"> | <img src="docs/screenshots/viewer.webp" width="240" alt="Photo viewer"> | <img src="docs/screenshots/settings.webp" width="240" alt="Settings"> |
 
 ## Features
 
