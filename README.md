@@ -1,8 +1,34 @@
-# Gallery
+<p align="center">
+  <img src="docs/icon.png" width="120" alt="Gallery app icon">
+</p>
 
-Keep memory — an offline Android photo & video gallery built with Jetpack Compose.
+<h1 align="center">Gallery</h1>
 
-**Download:** [v1.0.0 release (signed APK)](https://github.com/ong-ki/Gallery/releases/tag/v1.0.0)
+<p align="center">
+  <a href="https://github.com/ong-ki/Gallery/releases/latest"><img src="https://img.shields.io/github/v/release/ong-ki/Gallery?color=4B1F6F" alt="Latest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/ong-ki/Gallery?color=7A4FA0" alt="License: MIT"></a>
+  <img src="https://img.shields.io/badge/min%20SDK-26%20(Android%208.0)-7A4FA0" alt="Min SDK 26 (Android 8.0)">
+</p>
+
+<p align="center">Keep memory — an offline Android photo &amp; video gallery built with Jetpack Compose.</p>
+
+## Download
+
+**[Gallery-v1.0.0.apk](https://github.com/ong-ki/Gallery/releases/download/v1.0.0/Gallery-v1.0.0.apk)** — signed release for Android 8.0+ ([release notes](https://github.com/ong-ki/Gallery/releases/tag/v1.0.0)).
+Open the APK on your phone and allow installing from that source when Android asks.
+
+### Verify signature
+
+The APK is signed with this certificate (SHA-256):
+
+```
+388f87a6fd0680063ab82c591cfb940cbb8d915a454e8067babac8fdf66c060a
+```
+
+```bash
+apksigner verify --print-certs Gallery-v1.0.0.apk | grep "SHA-256"
+# Signer #1 certificate SHA-256 digest: 388f87a6fd0680063ab82c591cfb940cbb8d915a454e8067babac8fdf66c060a
+```
 
 ## Screenshots
 
